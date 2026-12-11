@@ -64,7 +64,7 @@ export default function NotificationSettingsScreen({ navigation }: any) {
         </View>
         <Text style={styles.note}>
           Turns Home Base's own alert scheduling on or off. For sound, banner style, or other notification
-          behavior, that's controlled by iOS itself.
+          behavior, that's controlled by your phone's own settings.
         </Text>
         <TouchableOpacity
           style={styles.linkButton}

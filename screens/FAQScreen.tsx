@@ -32,7 +32,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can I back up my data?',
-    a: 'Yes - Settings → Data → Export Backup creates a real backup file you can save to Files, email to yourself, or AirDrop somewhere safe. Restoring is Choose Backup File, which replaces everything currently in the app, so double-check before confirming.',
+    a: 'Yes - Settings → Data → Export Backup creates a real backup file you can save to your device, email to yourself, or send somewhere safe through the share menu. Restoring is Choose Backup File, which replaces everything currently in the app, so double-check before confirming.',
   },
   {
     q: "Why won't my reminder notify me?",

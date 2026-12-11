@@ -23,7 +23,7 @@ and deleting entries, plus a Settings area covering Profile, Theme,
 Notifications, Data (backup/restore/reset), About, and FAQ.
 
 Built with React Native + Expo, developed entirely on Windows — no Mac
-required at any point, including getting to TestFlight. Everything runs
+required at any point, including getting to the App Store. Everything runs
 and stores locally on-device; there's no account, no backend, and nothing
 this app collects or transmits about you.
 
@@ -42,46 +42,44 @@ this app collects or transmits about you.
 - A complete local backup system — export, import, and a two-step-confirm
   full reset, all in Settings → Data
 
-**Where this stands right now:** the app is past TestFlight and is now a
-real two-platform submission in flight — a full 1.0 build is in with
-Apple App Store review, and a Store-variant Android build is prepared for
-Google Play, pending the one-time developer-account identity/device
-verification Google requires (see
-[Section 8](#8-appstoregoogle-play-release-readiness)). Two Android-
-specific bugs reported by a real tester (header/status-bar overlap from
-the wrong `SafeAreaView` import, and modal editors with no hardware-
-back-button support - see [Gotchas #11](#gotcha-11-safeareaview-has-two-completely-different-sources-and-the-wrong-one-is-invisible-on-ios)
+**Where this stands right now:** Home Base is **released on the Apple
+App Store** as *Home Base: Plans & Habits*. **Google Play has not
+released yet** - the Android side is set up to ship the same codebase
+(Store-variant `.aab` builds plus a complete listing; see [Section 8](#8-app-store--google-play-release-readiness)
+for where each store stands). Two Android-specific bugs reported by a
+real tester (header/status-bar overlap from the wrong `SafeAreaView`
+import, and modal editors with no hardware-back-button support - see
+[Gotcha #11](#gotcha-11-safeareaview-has-two-completely-different-sources-and-the-wrong-one-is-invisible-on-ios)
 and [#12](#gotcha-12-modal-renders-outside-the-screens-own-safeareaview-and-needs-its-own-back-button-wiring))
 were found and fixed. A `npx tsc --noEmit` pass across the whole project
 currently returns zero errors, and the full accessibility pass,
-including on-device VoiceOver verification, is complete. Details on
-where each store submission actually stands are in
-[Section 8](#8-app-store--google-play-release-readiness).
+including on-device VoiceOver verification, is complete. The app is on
+Expo SDK 58.
 
 ---
 
 ## 1. Prerequisites
 
 - **Node.js 22.13+ (LTS "Jod" or newer) — this changed at SDK 58.**
-  `react-native@0.88.1` and `metro`'s own `package.json` now declare
+  `react-native@0.88.2` and `metro`'s own `package.json` now declare
   `"node": "^22.13.0 || ^24.3.0 || >= 26.0.0"` - Node 20 has been dropped
   from the supported range entirely (it was `^20.19.4 || ^22.13.0 ||
   ^24.3.0 || >= 25.0.0` at SDK 57). This project was pinned to Node
   `20.20.2` specifically through SDK 54-57 to dodge
   [Gotcha #1](#gotcha-1-node-version)'s type-stripping crash, so moving
-  to SDK 58 means moving off Node 20 for the first time. **Not yet
-  re-verified against a real Node 22.13+ install at the time of this
-  SDK 58 upgrade** - run `npx expo start` yourself on Node 22.13+ first
-  and watch for `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` before
-  trusting that Gotcha #1 is actually behind you.
+  to SDK 58 means moving off Node 20 for the first time. **Verified:**
+  `npx expo start` boots and bundles clean on Node 22.13+ with no
+  `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` crash.
 - [VS Code](https://code.visualstudio.com) (or any editor)
-- The **Expo Go** app on an iPhone, from the App Store — lets you preview
-  the app live during development with no build step. See
+- The **Expo Go** app on a phone (iPhone from the App Store, or Android
+  from Google Play) — lets you preview the app live during development
+  with no build step. See
   [Gotcha #4](#gotcha-4-expo-go-sdk-mismatches) if it refuses to load the
   project.
-- An **Apple Developer account** ($99/year) once you're past local
-  testing and moving toward TestFlight — see
-  [Section 8](#8-testflight--release-readiness).
+- To ship: an **Apple Developer account** ($99/year) for the App Store
+  and a **Google Play developer account** ($25 one-time, with identity
+  and physical-device verification) for Google Play — see
+  [Section 8](#8-app-store--google-play-release-readiness).
 
 **Installing Node 22 LTS (recommended — via Chocolatey):**
 
@@ -149,6 +147,7 @@ plain `npm install` pulls all of them in one shot. **If it throws
 | `expo-notifications` | Local notifications for Alert Base — see [Section 5](#5-notifications--badge-behavior) |
 | `expo-splash-screen` | Controls the launch splash - held visible until fonts finish loading |
 | `expo-file-system` | Writes/reads the actual backup .json file for Settings → Data (uses the class-based `File`/`Paths` API introduced in SDK 54 - the older `documentDirectory`/`writeAsStringAsync` functions most tutorials still show no longer exist. Still the same shape as of SDK 58's `expo-file-system@58.0.14` - re-verified against the package's own `.d.ts` files during both the SDK 54→57 and 57→58 upgrades, nothing to change. Was missing from this table and from `package.json`'s own dependency list for a while despite being directly imported - it only resolved via hoisting as a transitive dependency of `expo` itself; added explicitly to stop that being a future-install risk) |
+| `expo-constants` | Reads the app's version and name for About's Version/Build card |
 | `expo-sharing` | Opens the native share sheet for exporting that backup file |
 | `expo-document-picker` | Lets the person pick a backup file to restore from |
 | `expo-font`, `@expo-google-fonts/playfair-display` | The app's Playfair Display typeface |
@@ -166,16 +165,40 @@ lot (see [Gotcha #2](#gotcha-2-eresolve-peer-dependency-errors)).
 npx expo start
 ```
 
-Scan the QR code with the iPhone's Camera app — it offers to open in
-Expo Go, and the app runs live on the phone. Saving any code change shows
-up in about a second; this is the entire development loop, no build step
+On an iPhone, scan the QR code with the Camera app - it offers to open
+in Expo Go. On Android, scan it from inside the Expo Go app itself. The
+app then runs live on the phone. Saving any code change shows up in
+about a second; this is the entire development loop, no build step
 involved.
+
+Expo Go prints two `expo-notifications` warnings on start (remote push
+was removed from Expo Go in SDK 53, and notification support there is
+limited). They are expected and harmless here: Home Base only uses
+local notifications. For fully accurate notification testing, use a
+development or UAT build instead of Expo Go.
+
+Day-to-day versioning and builds use the scripts in `package.json`
+(`npm run bump`, `bump:minor`, `bump:major`, `build:uat`,
+`build:uat:android`, `build:store`, `build:store:android`) - see
+[Section 8](#8-app-store--google-play-release-readiness).
 
 ---
 
 ## 4. What's here — project structure
 
 ```
+app.config.js                    Expo config. Produces the UAT or Store
+                                  variant from APP_VARIANT and reads the
+                                  version from version.json (Gotcha #9)
+eas.json                         EAS build/submit profiles
+version.json                     Source of truth for the user-facing
+                                  version (e.g. 1.0.0)
+scripts/bump-version.js          Bumps version.json (and mirrors it into
+                                  package.json) for the bump/build scripts
+PRIVACY.md                       Privacy policy linked from both store
+                                  listings - keep its "Last updated" date
+                                  current when it changes
+
 App.tsx                          Navigation entry point, ThemeProvider,
                                   font loading, the launch splash screen
                                   (held until fonts are ready), first-
@@ -202,9 +225,12 @@ screens/
   ThemeSettingsScreen.tsx         Dark Mode, Font Size, accent color
   NotificationSettingsScreen.tsx  Enable/disable, Vacation Mode
   DataSettingsScreen.tsx          Backup export/import/reset
-  AboutScreen.tsx                 What each widget does, how editing works
-  FAQScreen.tsx                   Common questions, split out from About
-                                   as its own Settings page
+  AboutScreen.tsx                 What each widget does, how editing
+                                   works, plus an info card (Version,
+                                   Build, Storage)
+  FAQScreen.tsx                   Common questions as a collapsible
+                                   accordion (one open at a time), its
+                                   own Settings page
 
 lib/
   storage.ts                      Every piece of data logic - one
@@ -234,7 +260,14 @@ components/
 
 assets/
   icon.png                        App icon (1024x1024, no transparency)
+  play-icon-512.png               Google Play icon (512x512)
+  feature-graphic.png             Google Play Feature Graphic (1024x500)
 ```
+
+Two more files live on the maintainer's machine and are deliberately
+gitignored, so they are not in the public repo:
+`Home-Base-App-Store-Info.md` and `Home-Base-Google-Play-Info.md` (every
+store-listing field, ready to paste, plus review history).
 
 ### Where to make common changes
 
@@ -349,8 +382,7 @@ All 30 real combinations (10 colors × Light/Dark plain-text × button-fill
 text) were verified passing after this fix, not just spot-checked.
 
 **VoiceOver labeling and on-device verification are both complete.**
-Every icon-only
-button (flower/house, every "•••" menu, every back button), every chip
+Every icon-only button (flower/house, every "•••" menu, every back button), every chip
 and toggle (priority, recurrence, notify-offset, theme color, font size,
 Yes/No habits, checkboxes), every slider, every list row, and every text
 input across all 15 screens now carries a proper `accessibilityLabel` -
@@ -359,9 +391,10 @@ list rows in particular were rebuilt to read as one combined summary
 fragmented stops. **This has since been verified on a real device** -
 every screen, every prompt, listened to with VoiceOver actually turned
 on, alongside functional testing of each widget and the date/timezone
-fix. Still open: a check against iOS's own system-level "Larger Text"
-accessibility setting, which can go further than this app's own Large
-font tier.
+fix. Still open: a check against the system-level large-text settings
+(iOS "Larger Text", Android "Font size"/"Display size"), which can go
+further than this app's own Large font tier, and a TalkBack pass on
+Android.
 
 ---
 
@@ -384,17 +417,16 @@ currently unsupported for files under node_modules
 Originally fixed by pinning Node 20 LTS specifically, through SDK 54-57.
 
 **Update, SDK 58: Node 20 is no longer an option at all.**
-`react-native@0.88.1`/`metro`'s declared `engines.node` range dropped
+`react-native@0.88.2`/`metro`'s declared `engines.node` range dropped
 `^20.19.4` entirely - it's now `^22.13.0 || ^24.3.0 || >= 26.0.0` (at SDK
 57 it was still `^20.19.4 || ^22.13.0 || ^24.3.0 || >= 25.0.0`). The
 inclusion of `22.13+` in that SDK 57 range was a hint this crash might
 already be fixed there, but that was never actually verified since the
 SDK 57 dev environment just stayed on the already-working `20.20.2`.
-Now there's no 20.x fallback to fall back *to* - SDK 58 requires
-installing Node 22.13+ (see [Section 1](#1-prerequisites)) and
-confirming `npx expo start` boots clean on it, watching specifically for
-`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` the first time it's run on
-the new Node version.
+There's no 20.x fallback anymore - SDK 58 requires Node 22.13+ (see
+[Section 1](#1-prerequisites)). **Confirmed on a real Node 22.13+
+install: `npx expo start` boots and bundles clean, so this crash is no
+longer a concern.**
 
 ### Gotcha #2: ERESOLVE peer dependency errors
 
@@ -500,8 +532,8 @@ depending on the `APP_VARIANT` environment variable:
   build and always has been - nothing about day-to-day building changed.
 - **`APP_VARIANT=production`** (only ever set by `eas build --profile
   store`, per `eas.json`) → Store variant, `com.JHarvey.HomeBaseStore`,
-  named plain "Home Base" (the real public name). Only ever run this
-  profile when actually submitting to the App Store.
+  named "Home Base: Plans & Habits" (the real public name). Only ever
+  run this profile when actually submitting to a store.
 
 Both variants share one EAS project and one `projectId` - it's not
 "two separate projects," just two different bundle identifiers the same
@@ -588,14 +620,14 @@ assume Android testing is required, not optional, for anything involving
 
 ## 8. App Store / Google Play release readiness
 
-Current status, as of this writing:
+Current status, as of the 1.0 release:
 
 - **Bundle identifiers**: `app.json` was replaced with `app.config.js`,
   which produces two real, separate builds from this one codebase - UAT
-  (`com.JHarvey.HomeBase` / `com.JHarvey.HomeBase`, every normal
-  `eas build`) for TestFlight, and Store (`com.JHarvey.HomeBaseStore`,
-  only via `eas build --profile store`) reserved for actual App Store /
-  Google Play submissions. Both permanent once Apple/Google register
+  (`com.JHarvey.HomeBase`, every normal `eas build`) for TestFlight and
+  testing, and Store (`com.JHarvey.HomeBaseStore`, only via
+  `eas build --profile store`) reserved for actual App Store / Google
+  Play releases. Both permanent once Apple/Google register
   them, so chosen deliberately.
 - **`ios.supportsTablet`**: was `false` - meaning the app only ever ran
   in iPhone-compatibility mode on iPad, so the tablet-width work done
@@ -610,6 +642,12 @@ Current status, as of this writing:
   separate 512×512 Play Store icon size and the 1024×500 Play Store
   Feature Graphic (both Android-only asset requirements with no Apple
   equivalent).
+- **Privacy**: `PRIVACY.md` (linked from both store listings) says
+  what the app really does - no account, no network requests, no
+  analytics or ads, everything on-device, notifications scheduled
+  locally. Update its "Last updated" date whenever it changes. The app
+  adds only the standard notification permissions on Android (post
+  notifications, re-schedule after reboot).
 - **Data safety**: full export/import backup system plus a two-step-
   confirm "Reset App Data," both in Settings → Data, tested working
   end-to-end (export → reset → restore, confirmed data and theme
@@ -631,32 +669,32 @@ Current status, as of this writing:
   established cream background) via `expo-splash-screen`, held on screen
   until fonts have finished loading rather than a fixed timer, so there's
   no flash of the wrong font underneath it.
-- **Apple App Store Connect**: full 1.0 metadata (description,
-  keywords, "What to Test" notes, privacy questionnaire, Copyright,
-  Content Rights Information, screenshots for both phone and 13" iPad)
-  is complete - see `Home-Base-App-Store-Info.md` (gitignored, not in
-  this repo publicly). The first review pass came back twice: once as a
+- **Apple App Store**: released (1.0 live). Full 1.0 metadata (description,
+  keywords, privacy questionnaire, Copyright, Content Rights
+  Information, screenshots for both iPhone and 13" iPad, **9+** age
+  rating, "Made for Kids" off) is recorded in
+  `Home-Base-App-Store-Info.md` (gitignored, not in this repo
+  publicly). The first review pass came back twice - once as a
   standard Guideline 2.1 information request (answered with a screen
-  recording plus the Q&A drafted in that doc's own Section 13), and once
-  flagged for the Kids Category due to an accidental "Made for Kids"
-  toggle under Age Rating that had nothing to do with the app's actual
-  Productivity/Lifestyle category or 9+ rating - unchecked once found.
-  Current review status as of the last update to this doc: resubmitted
-  after both corrections; final approval not yet confirmed here.
-- **Google Play Console**: Store-variant build prepared
-  (`com.JHarvey.HomeBaseStore`, `eas build --platform android --profile
-  store`, producing an `.aab`), full listing metadata (description,
+  recording plus a written Q&A) and once flagged for the Kids Category
+  because of an accidental "Made for Kids" toggle under Age Rating,
+  which had nothing to do with the app's real Productivity/Lifestyle
+  category - fixed, and both exchanges are kept in that doc's
+  Sections 13-14 for reference.
+- **Google Play Console**: **not yet released.** Store-variant build pipeline and full
+  listing metadata are done (`com.JHarvey.HomeBaseStore`,
+  `npm run build:store:android`, producing an `.aab`; description,
   Tags, Content Rating, Target Audience and Content, Data Safety form,
-  Feature Graphic, exact-ratio phone screenshots) complete - see
-  `Home-Base-Google-Play-Info.md` (also gitignored). Blocked on Google's
-  one-time developer-account identity verification and physical Android
-  device verification (no emulator accepted) - last known status was
-  that this was still outstanding, pending either Google's
-  document-review approval or getting hands on a physical Android
-  device briefly; unresolved as of the last update to this doc.
+  Feature Graphic, exact-ratio phone screenshots) - see
+  `Home-Base-Google-Play-Info.md` (also gitignored). Google requires a
+  one-time developer identity verification and physical Android device
+  verification before a first release. Uploads are manual (`.aab`
+  through Play Console's web UI) until a Google service-account key is
+  set up for `eas submit`.
 - **`eas-cli` / build pipeline**: fully set up and exercised for real -
-  see `EAS-Commands-Cheatsheet.md` (root-level, not app-specific) for the
-  actual build/submit commands for both variants.
+  the `build:*` scripts below wrap the `eas build` commands for both
+  variants, and `eas submit --profile store` (using `ascAppId` from
+  `eas.json`) handles App Store Connect uploads.
 - **Versioning**: the user-facing semantic version (what shows in
   TestFlight/the App Store/Play Console) lives in `version.json`, not
   hardcoded in `app.config.js` - EAS's own `autoIncrement` (see
@@ -685,3 +723,12 @@ Current status, as of this writing:
   if the app is ever used while traveling across timezones. Testers are
   all currently in one timezone, so this is only realistically checkable
   once/if the app reaches people in others.
+- **Real iPad screenshots** - the current 13" iPad set is the iPhone
+  shots letterboxed to the iPad frame, since no physical iPad was
+  available. Swap in genuine iPad captures if one becomes available.
+- **Android accessibility verification** - a TalkBack pass and a check
+  against Android's own font/display size settings (the iOS VoiceOver
+  pass is done; this is its Android counterpart).
+- **Automated Android submission** - set up a Google service-account key
+  so `eas submit --platform android --profile store` can replace the
+  manual `.aab` upload.

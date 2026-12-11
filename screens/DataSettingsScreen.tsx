@@ -1,7 +1,7 @@
 // screens/DataSettingsScreen.tsx
 //
 // Backup/restore using real JSON files: export writes an actual .json
-// file and hands it to the native share sheet (Files, Mail, AirDrop,
+// file and hands it to the native share sheet (Files, Mail, nearby sharing,
 // etc. as a proper attachment); import opens the document picker so the
 // person selects that same file back. Requires expo-file-system,
 // expo-sharing, and expo-document-picker - added deliberately now that
@@ -181,7 +181,7 @@ export default function DataSettingsScreen({ navigation }: any) {
         <Text style={styles.sectionHeader}>Export</Text>
         <Text style={styles.note}>
           Everything in Home Base - events, quotes, tasks, habits, alerts, thoughts, and settings - as a
-          real backup file (.json) you can save to Files, email to yourself, or AirDrop somewhere safe.
+          real backup file (.json) you can save to your device, email to yourself, or send somewhere safe through your phone's share menu.
         </Text>
         <TouchableOpacity
           style={styles.button}
