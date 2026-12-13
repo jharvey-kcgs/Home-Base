@@ -1,6 +1,6 @@
 // screens/TasksScreen.tsx
 
-import React, { useCallback, useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo, useRef } from 'react';
 import {
   View,TextInput,
   TouchableOpacity,
@@ -51,6 +51,8 @@ function groupTasksByDueDate(tasks: Task[]): { title: string; data: Task[] }[] {
 }
 
 export default function TasksScreen({ navigation }: any) {
+  const formScrollRef = useRef<any>(null);
+  const focusedFieldY = useRef(0);
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme.colors), [theme.colors]);
   const { maxContentWidth } = useResponsive();
@@ -231,7 +233,7 @@ export default function TasksScreen({ navigation }: any) {
             </View>
           </View>
 
-          <ScrollView style={[styles.form, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={formScrollRef} style={[styles.form, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }]} contentContainerStyle={{ paddingBottom: 320 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.fieldLabel}>Task Name</Text>
             <TextInput placeholderTextColor={theme.colors.textMuted} style={styles.input} placeholder="What needs doing?" value={name} onChangeText={setName} accessibilityLabel="Task name" />
 
@@ -291,6 +293,8 @@ export default function TasksScreen({ navigation }: any) {
               accessibilityLabel="Notes"
               value={notes}
               onChangeText={setNotes}
+              onLayout={(e) => { focusedFieldY.current = e.nativeEvent.layout.y; }}
+              onFocus={() => setTimeout(() => formScrollRef.current?.scrollTo({ y: Math.max(0, focusedFieldY.current - 16), animated: true }), 250)}
               multiline
             />
           </ScrollView>

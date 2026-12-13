@@ -1,6 +1,6 @@
 // screens/QuotesScreen.tsx
 
-import React, { useCallback, useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo, useRef } from 'react';
 import {
   View,TextInput,
   TouchableOpacity,
@@ -32,6 +32,8 @@ import { Quote, QuoteCategory } from '../types/models';
 const REGULAR = 'PlayfairDisplay_400Regular';
 
 export default function QuotesScreen({ navigation }: any) {
+  const formScrollRef = useRef<any>(null);
+  const focusedFieldY = useRef(0);
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme.colors), [theme.colors]);
   const { maxContentWidth } = useResponsive();
@@ -259,7 +261,7 @@ export default function QuotesScreen({ navigation }: any) {
             </View>
           </View>
 
-          <ScrollView style={[styles.form, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={formScrollRef} style={[styles.form, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }]} contentContainerStyle={{ paddingBottom: 320 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.fieldLabel}>Author / Publication (optional)</Text>
             <TextInput placeholderTextColor={theme.colors.textMuted} style={styles.input} placeholder="Author or source" value={author} onChangeText={setAuthor} accessibilityLabel="Author or source" />
 
@@ -281,6 +283,8 @@ export default function QuotesScreen({ navigation }: any) {
               placeholder="Any notes..."
               value={notes}
               onChangeText={setNotes}
+              onLayout={(e) => { focusedFieldY.current = e.nativeEvent.layout.y; }}
+              onFocus={() => setTimeout(() => formScrollRef.current?.scrollTo({ y: Math.max(0, focusedFieldY.current - 16), animated: true }), 250)}
               multiline
               accessibilityLabel="Notes"
             />
