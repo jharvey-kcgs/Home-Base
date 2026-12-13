@@ -208,6 +208,18 @@ function nextOccurrence(event: Event, from: Date): Date {
   }
 }
 
+/**
+ * The date (YYYY-MM-DD) a recurring item next happens on, counting today.
+ * The stored date stays the original "anchor" the person picked (so
+ * editing and the notification schedule keep working); this is what the
+ * lists show so a yearly birthday made in 2026 reads as its 2027 date.
+ * One-time items just return their own date.
+ */
+export function nextOccurrenceDate(date: string, recurrence: RecurrenceRule, from: Date = new Date()): string {
+  if (recurrence === 'none') return date;
+  return toLocalDateString(nextOccurrence({ date, recurrence } as Event, from));
+}
+
 /** Sorts events by their next upcoming occurrence, so "this July" comes before "next January". */
 export function sortEventsByUpcoming(events: Event[]): Event[] {
   const today = new Date();
@@ -542,9 +554,11 @@ export async function deleteHabitCheck(id: string): Promise<void> {
 // --- Alerts (Widget 5) ---
 export async function getAlerts(): Promise<Alert[]> {
   const items = await getAll<Alert>(KEYS.alerts);
+  // Sort by each alert's next occurrence, so a yearly alert set last year
+  // lands where it will actually fire next, not at the top of the list.
   return items.sort((a, b) => {
-    const aKey = a.date + (a.time ?? '00:00');
-    const bKey = b.date + (b.time ?? '00:00');
+    const aKey = nextOccurrenceDate(a.date, a.recurrence) + (a.time ?? '00:00');
+    const bKey = nextOccurrenceDate(b.date, b.recurrence) + (b.time ?? '00:00');
     return aKey.localeCompare(bKey);
   });
 }

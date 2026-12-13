@@ -26,6 +26,7 @@ import {
   updateEvent,
   deleteEvent,
   sortEventsByUpcoming,
+  nextOccurrenceDate,
   getAlerts,
   addAlert,
   updateAlert,
@@ -287,11 +288,11 @@ export default function EventsScreen({ navigation }: any) {
             onPress={() => openExisting(item)}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel={`${item.name}, ${item.date}${
+            accessibilityLabel={`${item.name}, ${nextOccurrenceDate(item.date, item.recurrence)}${
               item.recurrence !== 'none' ? `, ${RECURRENCE_LABELS[item.recurrence]}` : ''
             }${item.linkedAlertId ? ', reminder set' : ''}`}
           >
-            <Text style={styles.rowDate}>{item.date}</Text>
+            <Text style={styles.rowDate}>{nextOccurrenceDate(item.date, item.recurrence)}</Text>
             <Text style={styles.rowTitle}>{item.name}</Text>
             <View style={styles.rowMeta}>
               {item.recurrence !== 'none' && (

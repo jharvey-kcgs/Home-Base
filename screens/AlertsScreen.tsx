@@ -19,7 +19,7 @@ import { useTheme, ThemeColors } from '../lib/theme';
 import { useResponsive } from '../lib/responsive';
 import { useFocusEffect } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { getAlerts, addAlert, updateAlert, setAlertNotificationId, toggleAlertComplete, deleteAlert, getSettings, clearCompletedAlerts, toLocalDateString } from '../lib/storage';
+import { getAlerts, addAlert, updateAlert, setAlertNotificationId, toggleAlertComplete, deleteAlert, getSettings, clearCompletedAlerts, toLocalDateString, nextOccurrenceDate } from '../lib/storage';
 import { scheduleAlertNotification, cancelAlertNotification, ensureNotificationPermission, getAlertScheduleWarning } from '../lib/notifications';
 import {
   Alert as AlertModel,
@@ -261,7 +261,7 @@ export default function AlertsScreen({ navigation }: any) {
               onPress={() => openExisting(item)}
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel={`${item.name}, ${item.date}${
+              accessibilityLabel={`${item.name}, ${nextOccurrenceDate(item.date, item.recurrence)}${
                 item.isAllDay ? ', all day' : item.time ? `, ${item.time}` : ''
               }${
                 item.notificationOffsetMinutes != null
@@ -275,7 +275,7 @@ export default function AlertsScreen({ navigation }: any) {
             >
               <Text style={[styles.rowTitle, item.isCompleted && styles.doneText]}>{item.name}</Text>
               <Text style={styles.rowSubtitle}>
-                {item.date}
+                {nextOccurrenceDate(item.date, item.recurrence)}
                 {item.isAllDay ? ' · All Day' : item.time ? ` · ${item.time}` : ''}
                 {item.notificationOffsetMinutes != null
                   ? ` · ${item.notificationOffsetMinutes === 0 ? 'Notify at the time' : `${item.notificationOffsetMinutes}min before`}`
