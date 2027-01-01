@@ -38,7 +38,7 @@ export default function AboutScreen({ navigation }: any) {
   const { maxContentWidth } = useResponsive();
 
   // Version comes from app.config.js (itself read from version.json,
-  // bumped by `npm run version:bump` / the build:uat:*/build:store:*
+  // bumped by `npm run bump` / the build:uat*/build:store*
   // scripts). The UAT variant's name carries "(UAT)" - the Store
   // variant's doesn't - so that's what tells the two apart at runtime.
   const version = Constants.expoConfig?.version ?? 'unknown';

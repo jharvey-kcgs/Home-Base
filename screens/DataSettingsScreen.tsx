@@ -18,7 +18,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import Text from '../components/AppText';
 import { useTheme, ThemeColors } from '../lib/theme';
 import { useResponsive } from '../lib/responsive';
-import { exportAllData, importAllData, getAlerts, setAlertNotificationId, resetAllData } from '../lib/storage';
+import { exportAllData, importAllData, getAlerts, setAlertNotificationId, resetAllData, toLocalDateString } from '../lib/storage';
 import { scheduleAlertNotification, ensureNotificationPermission, cancelAllNotifications } from '../lib/notifications';
 
 const REGULAR = 'PlayfairDisplay_400Regular';
@@ -33,7 +33,7 @@ export default function DataSettingsScreen({ navigation }: any) {
     setIsWorking(true);
     try {
       const json = await exportAllData();
-      const fileName = `home-base-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const fileName = `home-base-backup-${toLocalDateString()}.json`;
       const file = new File(Paths.document, fileName);
       if (file.exists) file.delete();
       file.create();

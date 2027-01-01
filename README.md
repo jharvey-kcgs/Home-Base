@@ -616,6 +616,29 @@ is visible at all. Any new modal or screen added going forward should
 assume Android testing is required, not optional, for anything involving
 `SafeAreaView` or `Modal`.
 
+### Gotcha #13: Recurring items show the next date, not the date you picked
+
+A yearly event or alert created in 2026 still has `2026-09-15` stored
+as its date - that original "anchor" is what editing and the local
+notification schedule (a true repeating trigger) are built on. The
+lists used to print that stored date, so recurring items looked stale
+once the anchor passed. The Events and Alerts rows now show
+`nextOccurrenceDate()` (in `lib/storage.ts`) instead, and alerts sort by
+it. Never overwrite the stored anchor date to "roll it forward" - that
+would break editing and re-scheduling. Anything new that lists
+recurring items should call `nextOccurrenceDate()` for display.
+
+### Gotcha #14: Bottom-of-form text fields hide behind the keyboard
+
+The editor modals are `ScrollView` forms inside a `KeyboardAvoidingView`.
+That shrinks the form for the keyboard, but a multiline field that is the
+last thing in the form then sits exactly at the keyboard's edge with
+only a sliver showing. The Alert notes, Event description, Task notes
+and Quote notes fields now have bottom scroll padding plus an
+`onLayout`/`onFocus` pair that scrolls the focused field near the top of
+the visible area. Any new editor with a text field low in the form needs
+the same treatment.
+
 ---
 
 ## 8. App Store / Google Play release readiness

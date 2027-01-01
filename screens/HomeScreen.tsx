@@ -16,6 +16,7 @@ import {
   getAlerts,
   getThoughts,
   getSettings,
+  toLocalDateString,
 } from '../lib/storage';
 import { Event, Quote, Task, HabitSlider, HabitCheck, Alert as AlertModel, Thought } from '../types/models';
 import { useResponsive } from '../lib/responsive';
@@ -52,7 +53,14 @@ export default function HomeScreen({ navigation }: any) {
     setTasks(t.filter((x) => !x.isDone).slice(0, 3));
     setSliders(s);
     setChecks(c);
-    setAlerts(r.filter((x) => !x.isCompleted).slice(0, 3));
+    // Home shows what's still ahead: skip one-time alerts whose date has passed
+    // (they stay in Alert Base). Repeating alerts always have a next date.
+    const todayStr = toLocalDateString();
+    setAlerts(
+      r
+        .filter((x) => !x.isCompleted && (x.recurrence !== 'none' || x.date >= todayStr))
+        .slice(0, 3)
+    );
     setThoughts(th.slice(0, 3));
     setUserName(settings.userName);
     setNow(new Date());
@@ -64,9 +72,9 @@ export default function HomeScreen({ navigation }: any) {
     }, [load])
   );
 
-  // "July 16, 2026" - no weekday, no time.
+  // "July 16, 2026" - no weekday, no time. Uses the device's own time zone so it
+  // matches the "today" that events and habits are based on.
   const dateStr = now.toLocaleDateString('en-US', {
-    timeZone: 'America/Chicago',
     month: 'long',
     day: 'numeric',
     year: 'numeric',

@@ -442,5 +442,5 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   saveButton: { color: c.accentReadable, fontSize: 16, fontFamily: REGULAR },
   reportDay: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border },
   reportDate: { fontSize: 15, fontFamily: 'PlayfairDisplay_700Bold', fontWeight: '700', marginBottom: 4 },
-  reportLine: { fontSize: 14, fontFamily: REGULAR, color: c.border, marginTop: 2 },
+  reportLine: { fontSize: 14, fontFamily: REGULAR, color: c.textSecondary, marginTop: 2 },
 });
